@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Enviar sets — DJ Douglas Lira</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#050505;--card:#101010;--line:#2a2a2a;--txt:#f2f2f2;--dim:#a3a3a3;--blue:#0066FF;--cyan:#00E5FF;--red:#ff7a7a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 16px 80px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:24px;margin:0}
+h2{font-size:18px;margin:0 0 16px}
+h3{font-size:16px;margin:0}
+section{background:var(--card);border:1px solid var(--line);padding:20px;margin-bottom:24px}
+label{display:block;font-size:14px;color:var(--dim);margin:16px 0 6px}
+input,select,textarea{width:100%;background:#000;color:var(--txt);border:1px solid #444;padding:12px;font:inherit;border-radius:0}
+textarea{min-height:110px;resize:vertical}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button{background:var(--blue);color:#fff;border:1px solid var(--blue);padding:12px 20px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+button.alt{background:transparent;border-color:#555;font-weight:400}
+button.del{background:transparent;border-color:var(--red);color:var(--red);font-weight:400}
+button:disabled{opacity:.5;cursor:not-allowed}
+.acoes{margin-top:20px;display:flex;gap:12px;flex-wrap:wrap}
+.hint{font-size:14px;color:var(--dim);margin:6px 0 0}
+.msg{margin-top:16px;padding:12px;border:1px solid var(--line)}
+.msg.ok{border-color:var(--cyan)}
+.msg.err{border-color:var(--red);color:var(--red)}
+progress{width:100%;height:14px;margin-top:20px;accent-color:var(--blue)}
+.pl{border-top:1px solid var(--line);padding:16px 0}
+.faixa{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.faixa span{overflow-wrap:anywhere}
+audio{width:100%}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Enviar sets</h1><button id="sair" class="alt" hidden>Sair</button></header>
+
+<section id="login" hidden>
+  <h2>Entrar</h2>
+  <p class="hint">Use o mesmo e-mail e senha do painel /admin.</p>
+  <form id="formLogin">
+    <label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required>
+    <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
+    <div class="acoes"><button id="btnLogin">Entrar</button></div>
+  </form>
+  <div id="msgLogin" role="status"></div>
+</section>
+
+<div id="app" hidden>
+<section>
+  <h2>Novo set</h2>
+  <form id="formSet">
+    <label for="playlist">Playlist</label><select id="playlist" required></select>
+    <label for="arquivo">Arquivo de áudio</label><input id="arquivo" type="file" accept="audio/*" required>
+    <p class="hint">Até 1 GB. O arquivo sobe na qualidade original.</p>
+    <label for="titulo">Título</label><input id="titulo" required>
+    <label for="artista">Artista</label><input id="artista" value="DJ Douglas Lira">
+    <label for="lista">Músicas do set, uma por linha (opcional)</label><textarea id="lista" placeholder="Artista – Título"></textarea>
+    <progress id="barra" max="100" value="0" aria-label="Progresso do envio" hidden></progress>
+    <div class="acoes"><button id="btnEnviar">Enviar set</button><button id="cancelar" type="button" class="alt" hidden>Cancelar envio</button></div>
+  </form>
+  <div id="msgSet" role="status"></div>
+</section>
+<section>
+  <h2>O que está no site</h2>
+  <p class="hint">O botão de tocar da playlist usa a primeira faixa.</p>
+  <div id="playlists"></div>
+</section>
+</div>
+</main>
+<script>
+const db = supabase.createClient("https://eennonlpxoxswtnodztd.supabase.co", "sb_publishable_i3NCHQLKR2bnVaVZalFonw_i3JHgDJl");
+const $ = id => document.getElementById(id);
+const PAGINAS = { flashback: "Flashback", open_format: "Open Format" };
+let faixas = [], envio = null, enviando = false;
+
+function msg(id, texto, tipo) {
+  $(id).className = texto ? "msg " + (tipo || "") : "";
+  $(id).textContent = texto || "";
+}
+function el(tag, texto, classe) {
+  const e = document.createElement(tag);
+  if (texto) e.textContent = texto;
+  if (classe) e.className = classe;
+  return e;
+}
+
+async function iniciar() {
+  const { data: { session } } = await db.auth.getSession();
+  let admin = false;
+  if (session) {
+    const { data, error } = await db.from("dj_site_admins").select("user_id").eq("user_id", session.user.id).maybeSingle();
+    admin = !!data;
+    if (error) msg("msgLogin", "Não foi possível verificar o acesso. Recarregue a página.", "err");
+    else if (!admin) msg("msgLogin", "Este usuário não é administrador do site.", "err");
+  }
+  $("login").hidden = admin;
+  $("app").hidden = !admin;
+  $("sair").hidden = !session;
+  if (admin) await carregar();
+}
+
+async function carregar() {
+  const [p, t] = await Promise.all([
+    db.from("dj_site_playlists").select("id,page,title,sort_order").order("page").order("sort_order"),
+    db.from("dj_site_tracks").select("id,playlist_id,title,artist,play_url,sort_order").order("sort_order"),
+  ]);
+  if (p.error || t.error) return msg("msgSet", "Não foi possível carregar as playlists. Recarregue a página.", "err");
+  faixas = t.data;
+  const escolhida = $("playlist").value;
+  $("playlist").replaceChildren(new Option("Escolha a playlist", ""));
+  $("playlists").replaceChildren();
+  for (const pl of p.data) {
+    const nome = (PAGINAS[pl.page] || pl.page) + " · " + pl.title;
+    $("playlist").add(new Option(nome, pl.id));
+    const bloco = el("div", "", "pl");
+    bloco.append(el("h3", nome));
+    const minhas = faixas.filter(f => f.playlist_id === pl.id);
+    if (!minhas.length) bloco.append(el("p", "Sem música", "hint"));
+    for (const f of minhas) bloco.append(linha(f));
+    $("playlists").append(bloco);
+  }
+  $("playlist").value = escolhida;
+}
+
+function linha(f) {
+  const d = el("div", "", "faixa");
+  d.append(el("span", [f.artist, f.title].filter(Boolean).join(" – ")));
+  const b = el("button", "Remover", "del");
+  let certeza = false;
+  b.onclick = async () => {
+    if (!certeza) { certeza = true; b.textContent = "Confirmar remoção"; return; }
+    b.disabled = true;
+    const { error } = await db.from("dj_site_tracks").delete().eq("id", f.id);
+    if (error) { b.disabled = false; return msg("msgSet", "Não foi possível remover a faixa.", "err"); }
+    carregar();
+  };
+  d.append(b);
+  if (f.play_url) {
+    const a = el("audio");
+    a.controls = true; a.preload = "none"; a.src = f.play_url;
+    d.append(a);
+  }
+  return d;
+}
+
+function subir(url, arquivo) {
+  return new Promise((ok, falha) => {
+    const x = envio = new XMLHttpRequest();
+    x.open("PUT", url);
+    x.setRequestHeader("Content-Type", arquivo.type || "audio/mpeg");
+    x.upload.onprogress = e => {
+      if (!e.lengthComputable) return;
+      const pct = Math.floor(100 * e.loaded / e.total);
+      $("barra").value = pct;
+      msg("msgSet", "Enviando: " + pct + "%. Não feche esta página.");
+    };
+    x.onload = () => x.status >= 200 && x.status < 300 ? ok() : falha(new Error("O envio falhou (erro " + x.status + "). Tente de novo."));
+    x.onerror = () => falha(new Error("A conexão caiu durante o envio. Tente de novo."));
+    x.onabort = () => falha(new Error("Envio cancelado."));
+    x.send(arquivo);
+  });
+}
+
+$("arquivo").onchange = () => {
+  const f = $("arquivo").files[0];
+  if (f && !$("titulo").value) $("titulo").value = f.name.replace(/\.[^.]+$/, "");
+};
+$("cancelar").onclick = () => envio && envio.abort();
+$("sair").onclick = async () => { await db.auth.signOut(); location.reload(); };
+window.addEventListener("beforeunload", e => { if (enviando) e.preventDefault(); });
+
+$("formLogin").onsubmit = async e => {
+  e.preventDefault();
+  $("btnLogin").disabled = true;
+  msg("msgLogin", "");
+  const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("senha").value });
+  $("btnLogin").disabled = false;
+  if (error) return msg("msgLogin", "Não foi possível entrar. Confira o e-mail e a senha.", "err");
+  $("senha").value = "";
+  iniciar();
+};
+
+$("formSet").onsubmit = async e => {
+  e.preventDefault();
+  const arquivo = $("arquivo").files[0];
+  const dados = {
+    playlist_id: $("playlist").value, title: $("titulo").value.trim(),
+    artist: $("artista").value.trim(), tracklist: $("lista").value.trim(),
+  };
+  enviando = true;
+  $("btnEnviar").disabled = true;
+  $("barra").value = 0;
+  msg("msgSet", "Preparando o envio...");
+  try {
+    const { data, error } = await db.functions.invoke("dj-r2-upload-url", {
+      body: { ext: arquivo.name.split(".").pop().toLowerCase(), size: arquivo.size },
+    });
+    if (error) {
+      let texto = "";
+      try { texto = (await error.context.json()).error; } catch (_) {}
+      throw new Error(texto || "Não foi possível preparar o envio.");
+    }
+    $("barra").hidden = $("cancelar").hidden = false;
+    await subir(data.uploadUrl, arquivo);
+    $("cancelar").hidden = true;
+    const ordem = faixas.filter(f => f.playlist_id === dados.playlist_id).reduce((m, f) => Math.max(m, f.sort_order + 1), 0);
+    const r = await db.from("dj_site_tracks").insert({ ...dados, play_url: data.publicUrl, download_url: data.publicUrl, sort_order: ordem });
+    if (r.error) throw new Error("O áudio subiu, mas a faixa não foi salva na playlist. Tente de novo.");
+    $("arquivo").value = $("titulo").value = $("lista").value = "";
+    msg("msgSet", "Set enviado e salvo na playlist.", "ok");
+    await carregar();
+  } catch (err) {
+    msg("msgSet", err.message, "err");
+  } finally {
+    enviando = false; envio = null;
+    $("btnEnviar").disabled = false;
+    $("barra").hidden = $("cancelar").hidden = true;
+  }
+};
+
+iniciar();
+</script>
+</body>
+</html>
