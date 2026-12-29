@@ -3,72 +3,530 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Admin — DJ Douglas Lira</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root{color-scheme:dark;}
-  *{box-sizing:border-box;}
-  body{margin:0;background:#0a0a0a;color:#fff;font-family:'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;}
-  a{color:inherit;}
-  .wrap{max-width:960px;margin:0 auto;padding:32px 20px 80px;}
-  header.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;flex-wrap:wrap;gap:12px;}
-  header.top h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-0.02em;}
-  header.top .sub{font-size:11px;letter-spacing:0.15em;color:rgba(255,255,255,0.35);text-transform:uppercase;margin-top:4px;}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(255,255,255,0.15);background:transparent;color:#fff;padding:10px 18px;font-size:11px;letter-spacing:0.15em;font-weight:700;text-transform:uppercase;cursor:pointer;transition:all .2s;border-radius:2px;}
-  .btn:hover{background:#fff;color:#000;}
-  .btn.primary{background:#0066FF;border-color:#0066FF;}
-  .btn.primary:hover{background:#fff;color:#000;border-color:#fff;}
-  .btn.danger{border-color:rgba(255,80,80,0.4);color:#ff8080;}
-  .btn.danger:hover{background:#ff4d4d;color:#fff;}
-  .btn.small{padding:6px 12px;font-size:10px;}
-  .card{background:#111;border:1px solid rgba(255,255,255,0.08);padding:24px;margin-bottom:20px;border-radius:4px;}
-  .card h2{font-size:13px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin:0 0 4px;}
-  .card .hint{font-size:12px;color:rgba(255,255,255,0.4);margin:0 0 20px;line-height:1.6;}
-  label{display:block;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.45);margin-bottom:6px;margin-top:16px;}
-  label:first-of-type{margin-top:0;}
-  input[type=text],input[type=email],input[type=password],input[type=url],textarea,select{
-    width:100%;background:#000;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:10px 12px;font-size:13px;font-family:inherit;border-radius:2px;
-  }
-  input:focus,textarea:focus,select:focus{outline:none;border-color:#0066FF;}
-  textarea{resize:vertical;min-height:70px;line-height:1.6;}
-  .row{display:flex;gap:16px;flex-wrap:wrap;}
-  .row > *{flex:1;min-width:180px;}
-  .msg{font-size:12px;padding:10px 14px;border-radius:2px;margin-bottom:16px;}
-  .msg.ok{background:rgba(0,200,120,0.12);color:#4ade80;border:1px solid rgba(74,222,128,0.25);}
-  .msg.err{background:rgba(255,60,60,0.12);color:#ff8080;border:1px solid rgba(255,128,128,0.25);}
-  .login-box{max-width:380px;margin:80px auto;}
-  .tabs{display:flex;gap:4px;margin-bottom:24px;border-bottom:1px solid rgba(255,255,255,0.08);flex-wrap:wrap;}
-  .tab{padding:10px 16px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;color:rgba(255,255,255,0.4);cursor:pointer;border-bottom:2px solid transparent;}
-  .tab.active{color:#fff;border-color:#0066FF;}
-  .playlist-item{border:1px solid rgba(255,255,255,0.08);padding:16px;margin-bottom:12px;border-radius:4px;}
-  .playlist-item .pl-head{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;}
-  .playlist-item .pl-title{font-size:13px;font-weight:700;}
-  .playlist-item .pl-meta{font-size:10px;color:rgba(255,255,255,0.35);letter-spacing:0.1em;text-transform:uppercase;margin-top:2px;}
-  .playlist-body{margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.06);display:none;}
-  .playlist-body.open{display:block;}
-  .cover-preview{width:120px;height:120px;object-fit:cover;border:1px solid rgba(255,255,255,0.1);border-radius:2px;background:#000;}
-  .track-row-v2{border:1px solid rgba(255,255,255,0.08);border-radius:4px;padding:14px;margin-bottom:10px;background:#0d0d0d;}
-  .track-row-v2 label{margin:0 0 4px;font-size:9px;}
-  .track-row-v2 input[type=text],.track-row-v2 input[type=url]{padding:7px 9px;font-size:12px;}
-  .track-row-v2 input[type=file]{font-size:11px;color:rgba(255,255,255,0.6);}
-  .track-row-v2 audio{display:block;}
-  .track-row-v2 details summary::-webkit-details-marker{color:rgba(255,255,255,0.35);}
-  .field-hint{font-size:10px;color:rgba(255,255,255,0.35);margin-top:4px;line-height:1.5;}
-  .empty{font-size:12px;color:rgba(255,255,255,0.3);padding:20px 0;text-align:center;}
-  .content-key{font-size:10px;letter-spacing:0.08em;color:#0066FF;text-transform:uppercase;margin-bottom:4px;font-weight:700;}
-  .loading{opacity:0.4;pointer-events:none;}
-  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;}
-  @keyframes sp{to{transform:rotate(360deg);}}
-  .actions-row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;}
-  hr.sep{border:none;border-top:1px solid rgba(255,255,255,0.06);margin:20px 0;}
-  /* Playlists agora ficam em sets.html */
-  .tabs .tab:nth-child(3),.tabs .tab:nth-child(4){display:none;}
+:root{--bg:#050505;--card:#101010;--line:#2a2a2a;--txt:#f2f2f2;--dim:#a3a3a3;--blue:#0066FF;--cyan:#00E5FF;--red:#ff7a7a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 16px 80px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:24px;margin:0}
+h2{font-size:18px;margin:0 0 16px}
+h3{font-size:16px;margin:0}
+section{background:var(--card);border:1px solid var(--line);padding:20px;margin-bottom:24px}
+label{display:block;font-size:14px;color:var(--dim);margin:16px 0 6px}
+input,select,textarea{width:100%;background:#000;color:var(--txt);border:1px solid #444;padding:12px;font:inherit;border-radius:0}
+textarea{min-height:110px;resize:vertical}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button{background:var(--blue);color:#fff;border:1px solid var(--blue);padding:12px 20px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+button.alt{background:transparent;border-color:#555;font-weight:400}
+button.del{background:transparent;border-color:var(--red);color:var(--red);font-weight:400}
+button:disabled{opacity:.5;cursor:not-allowed}
+.acoes{margin-top:20px;display:flex;gap:12px;flex-wrap:wrap}
+.hint{font-size:14px;color:var(--dim);margin:6px 0 0}
+.msg{margin-top:16px;padding:12px;border:1px solid var(--line)}
+.msg.ok{border-color:var(--cyan)}
+.msg.err{border-color:var(--red);color:var(--red)}
+progress{width:100%;height:14px;margin-top:20px;accent-color:var(--blue)}
+.pl{border-top:1px solid var(--line);padding:16px 0}
+.faixa{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.faixa span{overflow-wrap:anywhere}
+audio{width:100%}
+.topo{display:flex;gap:16px;align-items:center}
+a{color:var(--cyan)}
+.capa{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.capa img{width:72px;height:72px;object-fit:cover;border:1px solid var(--line)}
+.capa div{flex:1;min-width:200px}
+.capa label{margin-top:0}
+.pl .fim{margin-top:16px}
+.abas{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:24px;flex-wrap:wrap}
+.abas button{background:transparent;border:0;border-bottom:3px solid transparent;color:var(--dim);padding:12px 14px}
+.abas button[aria-selected=true]{color:var(--txt);border-color:var(--blue)}
+.foto{width:160px;max-width:100%;aspect-ratio:4/5;object-fit:cover;border:1px solid var(--line);display:block}
+button.link{background:none;border:0;color:var(--cyan);font-weight:400;text-decoration:underline;padding:12px 0}
+.nome{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.nome div{flex:1;min-width:200px}
+.nome label{margin-top:0}
+label.marca{display:flex;gap:10px;align-items:center;color:var(--txt)}
+label.marca input{width:20px;height:20px;flex:none}
 </style>
 </head>
 <body>
-<div id="root"></div>
-<a href="sets.html" style="position:fixed;right:16px;bottom:16px;z-index:50;background:#0066FF;color:#fff;padding:14px 20px;font:700 14px system-ui,sans-serif;text-decoration:none">Playlists e sets</a>
+<main>
+<header><h1>Admin — DJ Douglas Lira</h1><div class="topo"><a href="./" target="_blank" rel="noopener">Ver o site</a><button id="sair" class="alt" hidden>Sair</button></div></header>
 
-<script src="admin.bundle.js"></script>
+<section id="login" hidden>
+  <h2>Entrar</h2>
+    <form id="formLogin">
+    <label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required>
+    <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
+    <div class="acoes"><button id="btnLogin">Entrar</button><button id="esqueci" type="button" class="link">Esqueci a senha</button></div>
+  </form>
+  <div id="msgLogin" role="status"></div>
+</section>
 
+<section id="novaSenha" hidden>
+  <h2>Criar nova senha</h2>
+  <form id="formSenha">
+    <label for="senha1">Nova senha</label><input id="senha1" type="password" autocomplete="new-password" minlength="6" required>
+    <p class="hint">Mínimo de 6 caracteres.</p>
+    <label for="senha2">Repita a nova senha</label><input id="senha2" type="password" autocomplete="new-password" minlength="6" required>
+    <div class="acoes"><button>Salvar nova senha</button></div>
+  </form>
+  <div id="msgSenha" role="status"></div>
+</section>
+
+<div id="app" hidden>
+<div class="abas" role="tablist">
+  <button role="tab" id="aba-textos" aria-controls="textos">Textos</button>
+  <button role="tab" id="aba-fotos" aria-controls="fotos">Fotos</button>
+  <button role="tab" id="aba-sets" aria-controls="sets">Playlists e sets</button>
+</div>
+<div id="textos" role="tabpanel" aria-labelledby="aba-textos"></div>
+<div id="fotos" role="tabpanel" aria-labelledby="aba-fotos" hidden>
+<section>
+  <h2>Foto da bio, Open Format</h2>
+  <img id="fotoAtual" class="foto" alt="Foto atual da bio" hidden>
+  <p id="fotoPadrao" class="hint" hidden>O site está usando a foto padrão.</p>
+  <label for="fotoArq">Trocar foto</label><input id="fotoArq" type="file" accept="image/jpeg,image/png,image/webp">
+  <p class="hint">Ideal: 1000×1250, em pé, JPG, PNG ou WebP, até 5 MB. No site ela aparece em preto e branco e ganha cor ao passar o mouse.</p>
+  <div id="msgFoto" role="status"></div>
+</section>
+</div>
+<div id="sets" role="tabpanel" aria-labelledby="aba-sets" hidden>
+<section>
+  <h2>Novo set</h2>
+  <form id="formSet">
+    <label for="playlist">Playlist</label><select id="playlist" required></select>
+    <label for="nome">Nome embaixo da capa</label><input id="nome" required>
+    <p class="hint">Ex.: Anos 70 - Set 02. Muda no site quando o envio terminar.</p>
+    <label class="marca" id="linhaTroca" hidden><input id="trocar" type="checkbox" checked> Substituir o set que está no site hoje</label>
+    <label for="arquivo">Arquivo de áudio</label><input id="arquivo" type="file" accept="audio/*" required>
+    <p class="hint">Até 1 GB. O arquivo sobe na qualidade original.</p>
+    <label for="titulo">Título</label><input id="titulo" required>
+    <label for="artista">Artista</label><input id="artista" value="DJ Douglas Lira">
+    <label for="lista">Músicas do set, uma por linha (opcional)</label><textarea id="lista" placeholder="Artista – Título"></textarea>
+    <progress id="barra" max="100" value="0" aria-label="Progresso do envio" hidden></progress>
+    <div class="acoes"><button id="btnEnviar">Enviar set</button><button id="cancelar" type="button" class="alt" hidden>Cancelar envio</button></div>
+  </form>
+  <div id="msgSet" role="status"></div>
+</section>
+<section>
+  <h2>O que está no site</h2>
+  <p class="hint">Para trocar só o nome embaixo da capa, edite e clique em Salvar nome. O site toca e baixa apenas a primeira faixa de cada capa.</p>
+  <div id="playlists"></div>
+</section>
+<section>
+  <h2>Nova playlist</h2>
+  <form id="formPl">
+    <label for="plPagina">Página</label><select id="plPagina"><option value="flashback">Flashback</option><option value="open_format">Open Format</option></select>
+    <label for="plNome">Nome embaixo da capa</label><input id="plNome" required>
+    <p class="hint">Ela aparece no site assim que for criada. Depois, coloque a capa e envie o set.</p>
+    <div class="acoes"><button id="btnPl">Criar playlist</button></div>
+  </form>
+  <div id="msgPl" role="status"></div>
+</section>
+</div>
+</div>
+</main>
+<script>
+const db = supabase.createClient("https://eennonlpxoxswtnodztd.supabase.co", "sb_publishable_i3NCHQLKR2bnVaVZalFonw_i3JHgDJl");
+const $ = id => document.getElementById(id);
+const PAGINAS = { flashback: "Flashback", open_format: "Open Format" };
+const TEXTOS = [
+ [
+  "Contato",
+  [ [ "contato.whatsapp", "WhatsApp dos botões do site", 0, "Só números, com DDD. Ex.: 34999998888. Vale para todos os botões de WhatsApp (Open Format e Flashback)." ]
+  ]
+ ],
+ [
+  "Redes sociais",
+  [ [ "social.instagram", "Instagram — link do perfil", 0, "Cole o link completo do perfil. Deixe em branco e salve para esconder o ícone no site. Ex.: https://www.instagram.com/djdouglaslira/" ], [ "social.youtube", "YouTube — link do canal", 0, "Cole o link completo do perfil. Deixe em branco e salve para esconder o ícone no site. Ex.: https://www.youtube.com/@djdouglaslira" ], [ "social.facebook", "Facebook — link da página", 0, "Cole o link completo do perfil. Deixe em branco e salve para esconder o ícone no site." ], [ "social.soundcloud", "SoundCloud — link do perfil", 0, "Cole o link completo do perfil. Deixe em branco e salve para esconder o ícone no site." ]
+  ]
+ ],
+ [
+  "Open Format",
+  [ [ "openformat.headline", "Título da chamada", 0, "" ], [ "openformat.bio.p1", "Bio, parágrafo 1", 1, "" ], [ "openformat.bio.p2", "Bio, parágrafo 2", 1, "" ]
+  ]
+ ],
+ [
+  "Flashback",
+  [ [ "flashback.hero.periodo", "Topo, período", 0, "Texto pequeno ao lado do logo. Ex.: 1988 - 2026" ], [ "flashback.hero.texto", "Topo, frase de abertura", 1, "Em branco, este parágrafo some do site." ], [ "flashback.bio.titulo", "Minha história, título", 1, "Enter quebra a linha no site." ], [ "flashback.bio.p1", "Minha história, parágrafo 1", 1, "Em branco, este parágrafo some do site." ], [ "flashback.bio.p2", "Minha história, parágrafo 2", 1, "Em branco, este parágrafo some do site." ], [ "flashback.sobre.titulo", "Sobre tocar flashback, título", 1, "Enter quebra a linha no site." ], [ "flashback.sobre.p1", "Sobre tocar flashback, parágrafo 1", 1, "Em branco, este parágrafo some do site." ], [ "flashback.sobre.p2", "Sobre tocar flashback, parágrafo 2", 1, "Em branco, este parágrafo some do site." ], [ "flashback.sobre.estilos", "Etiquetas de estilos", 0, "Separe por vírgula. Ex.: 70s DISCO, 80s SYNTH-POP, 90s HOUSE" ], [ "flashback.playlists.titulo", "Playlists por década, título", 1, "Enter quebra a linha no site." ], [ "flashback.set.titulo", "“Quer um set só de uma década?”, título", 1, "Enter quebra a linha no site." ], [ "flashback.set.texto", "“Quer um set só de uma década?”, texto", 1, "Em branco, este parágrafo some do site." ]
+  ]
+ ]
+];
+const FOTO_BIO = "openformat.bio.photo";
+let textosPendentes = () => false, recuperando = false;
+let faixas = [], capas = [], envio = null, enviando = false;
+
+function msg(id, texto, tipo) {
+  $(id).className = texto ? "msg " + (tipo || "") : "";
+  $(id).textContent = texto || "";
+}
+function el(tag, texto, classe) {
+  const e = document.createElement(tag);
+  if (texto) e.textContent = texto;
+  if (classe) e.className = classe;
+  return e;
+}
+
+async function iniciar() {
+  if (recuperando) return;
+  const { data: { session } } = await db.auth.getSession();
+  let admin = false;
+  if (session) {
+    const { data, error } = await db.from("dj_site_admins").select("user_id").eq("user_id", session.user.id).maybeSingle();
+    admin = !!data;
+    if (error) msg("msgLogin", "Não foi possível verificar o acesso. Recarregue a página.", "err");
+    else if (!admin) msg("msgLogin", "Este usuário não é administrador do site.", "err");
+  }
+  if (recuperando) return;
+  $("login").hidden = admin;
+  $("app").hidden = !admin;
+  $("sair").hidden = !session;
+  if (admin) await Promise.all([carregar(), carregarTextos(), carregarFoto()]);
+}
+
+function abrirAba(nome) {
+  for (const a of ["textos", "fotos", "sets"]) {
+    $(a).hidden = a !== nome;
+    $("aba-" + a).setAttribute("aria-selected", a === nome);
+  }
+  history.replaceState(null, "", "#" + nome);
+}
+
+async function carregarTextos() {
+  const { data, error } = await db.from("dj_site_content_blocks").select("key,value");
+  if (error) { $("textos").replaceChildren(el("p", "Não foi possível carregar os textos. Recarregue a página.", "msg err")); return; }
+  const salvo = Object.fromEntries(data.map(d => [d.key, d.value]));
+  const secoes = [];
+  $("textos").replaceChildren();
+  for (const [titulo, campos] of TEXTOS) {
+    const s = el("section"), f = el("form"), aviso = el("div"), b = el("button", "Salvar " + titulo), acoes = el("div", "", "acoes");
+    aviso.setAttribute("role", "status");
+    s.append(el("h2", titulo), f);
+    const itens = campos.map(([chave, rotulo, longo, dica]) => {
+      const l = el("label", rotulo), i = el(longo ? "textarea" : "input");
+      i.id = "t-" + chave; l.htmlFor = i.id;
+      i.value = salvo[chave] ?? "";
+      const inicial = i.value;
+      f.append(l, i);
+      const texto = [chave in salvo ? "" : "Ainda não editado: o site mostra o texto padrão.", dica].filter(Boolean).join(" ");
+      if (texto) f.append(el("p", texto, "hint"));
+      return { chave, i, inicial };
+    });
+    secoes.push(itens);
+    acoes.append(b); f.append(acoes); s.append(aviso);
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const mudou = itens.filter(x => x.i.value !== x.inicial).map(x => ({ x, valor: x.i.value }));
+      if (!mudou.length) { aviso.className = "msg"; aviso.textContent = "Nada mudou aqui."; return; }
+      b.disabled = true;
+      const { error } = await db.from("dj_site_content_blocks").upsert(mudou.map(m => ({ key: m.x.chave, value: m.valor, updated_at: new Date().toISOString() })));
+      b.disabled = false;
+      aviso.className = "msg " + (error ? "err" : "ok");
+      aviso.textContent = error ? "Não foi possível salvar. Tente de novo." : "Salvo. Já vale no site.";
+      if (!error) for (const m of mudou) m.x.inicial = m.valor;
+    };
+    $("textos").append(s);
+  }
+  textosPendentes = () => secoes.flat().some(x => x.i.value !== x.inicial);
+}
+
+function mostrarFoto(url) {
+  $("fotoAtual").hidden = !url;
+  $("fotoPadrao").hidden = !!url;
+  if (url) $("fotoAtual").src = url;
+}
+async function carregarFoto() {
+  const { data, error } = await db.from("dj_site_media").select("url").eq("key", FOTO_BIO).maybeSingle();
+  if (error) return msg("msgFoto", "Não foi possível carregar a foto atual.", "err");
+  mostrarFoto(data && data.url);
+}
+
+async function subirImagem(prefixo, f) {
+  const tipos = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+  if (!tipos[f.type] || f.size > 5 * 1024 * 1024) throw new Error("Use uma imagem JPG, PNG ou WebP de até 5 MB.");
+  const caminho = prefixo + "-" + Date.now() + "." + tipos[f.type], pasta = db.storage.from("dj-site-media");
+  const { error } = await pasta.upload(caminho, f);
+  if (error) throw new Error("Não foi possível enviar a imagem. Tente de novo.");
+  return pasta.getPublicUrl(caminho).data.publicUrl;
+}
+
+async function carregar() {
+  const [p, t] = await Promise.all([
+    db.from("dj_site_playlists").select("id,page,title,sort_order,cover_url").order("page").order("sort_order"),
+    db.from("dj_site_tracks").select("id,playlist_id,title,artist,play_url,sort_order").order("sort_order"),
+  ]);
+  if (p.error || t.error) return msg("msgSet", "Não foi possível carregar as playlists. Recarregue a página.", "err");
+  faixas = t.data;
+  capas = p.data;
+  const escolhida = $("playlist").value;
+  $("playlist").replaceChildren(new Option("Escolha a playlist", ""));
+  $("playlists").replaceChildren();
+  for (const pl of p.data) {
+    const nome = (PAGINAS[pl.page] || pl.page) + " · " + pl.title;
+    $("playlist").add(new Option(nome, pl.id));
+    const bloco = el("div", "", "pl");
+    bloco.append(el("h3", nome), editorNome(pl), editorCapa(pl));
+    const minhas = faixas.filter(f => f.playlist_id === pl.id);
+    if (!minhas.length) bloco.append(el("p", "Sem música", "hint"));
+    for (const f of minhas) bloco.append(linha(f));
+    bloco.append(removerPlaylist(pl));
+    $("playlists").append(bloco);
+  }
+  $("playlist").value = escolhida;
+  sugerirNome();
+}
+
+function sugerirNome() {
+  const pl = capas.find(c => c.id === $("playlist").value);
+  const temSet = !!pl && faixas.some(f => f.playlist_id === pl.id);
+  $("linhaTroca").hidden = !temSet;
+  $("trocar").checked = true;
+  $("nome").value = !pl ? "" : temSet
+    ? pl.title.replace(/(Set\s*)(\d+)\s*$/i, (_, a, n) => a + String(+n + 1).padStart(n.length, "0"))
+    : pl.title;
+}
+
+const salvarNome = (id, title) =>
+  db.from("dj_site_playlists").update({ title, updated_at: new Date().toISOString() }).eq("id", id);
+
+function editorNome(pl) {
+  const f = el("form", "", "nome"), d = el("div"), l = el("label", "Nome embaixo da capa");
+  const i = el("input"), b = el("button", "Salvar nome", "alt"), aviso = el("p", "", "hint");
+  i.id = "nome-" + pl.id; l.htmlFor = i.id; i.value = pl.title; i.required = true;
+  aviso.setAttribute("role", "status");
+  d.append(l, i);
+  f.append(d, b, aviso);
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const novo = i.value.trim();
+    if (!novo) return;
+    b.disabled = true;
+    const { error } = await salvarNome(pl.id, novo);
+    b.disabled = false;
+    aviso.textContent = error ? "Não foi possível salvar o nome. Tente de novo." : "Nome salvo.";
+    if (error) return;
+    pl.title = novo;
+    const opcao = [...$("playlist").options].find(o => o.value === pl.id);
+    opcao.text = f.previousSibling.textContent = (PAGINAS[pl.page] || pl.page) + " · " + novo;
+    if ($("playlist").value === pl.id && !enviando) sugerirNome();
+  };
+  return f;
+}
+
+function editorCapa(pl) {
+  const d = el("div", "", "capa"), img = el("img"), c = el("div");
+  const l = el("label", "Trocar capa"), i = el("input"), aviso = el("p", "Quadrada, 800×800, JPG, PNG ou WebP, até 5 MB.", "hint");
+  img.alt = ""; img.hidden = !pl.cover_url;
+  if (pl.cover_url) img.src = pl.cover_url;
+  i.type = "file"; i.accept = "image/jpeg,image/png,image/webp"; i.id = "capa-" + pl.id; l.htmlFor = i.id;
+  aviso.setAttribute("role", "status");
+  i.onchange = async () => {
+    const f = i.files[0];
+    if (!f) return;
+    i.disabled = true;
+    aviso.textContent = "Enviando a capa...";
+    try {
+      const url = await subirImagem("playlist-" + pl.id, f);
+      const { error } = await db.from("dj_site_playlists").update({ cover_url: url, updated_at: new Date().toISOString() }).eq("id", pl.id);
+      if (error) throw new Error("Não foi possível trocar a capa. Tente de novo.");
+      pl.cover_url = img.src = url;
+      img.hidden = false;
+      aviso.textContent = "Capa trocada.";
+    } catch (err) { aviso.textContent = err.message; }
+    i.disabled = false;
+    i.value = "";
+  };
+  c.append(l, i, aviso);
+  d.append(img, c);
+  return d;
+}
+
+function removerPlaylist(pl) {
+  const d = el("div", "", "fim"), b = el("button", "Remover playlist", "del");
+  let certeza = false;
+  b.onclick = async () => {
+    if (enviando) return msg("msgSet", "Espere o envio terminar para remover uma playlist.", "err");
+    if (!certeza) { certeza = true; b.textContent = "Confirmar: tirar a capa e o set do site"; return; }
+    b.disabled = true;
+    let { error } = await db.from("dj_site_tracks").delete().eq("playlist_id", pl.id);
+    if (!error) ({ error } = await db.from("dj_site_playlists").delete().eq("id", pl.id));
+    if (error) { b.disabled = false; b.textContent = "Não deu certo. Tentar de novo"; return; }
+    carregar();
+  };
+  d.append(b);
+  return d;
+}
+
+function linha(f) {
+  const d = el("div", "", "faixa");
+  d.append(el("span", [f.artist, f.title].filter(Boolean).join(" – ")));
+  const b = el("button", "Remover set", "del");
+  let certeza = false;
+  b.onclick = async () => {
+    if (!certeza) { certeza = true; b.textContent = "Confirmar remoção"; return; }
+    b.disabled = true;
+    const { error } = await db.from("dj_site_tracks").delete().eq("id", f.id);
+    if (error) { b.disabled = false; return msg("msgSet", "Não foi possível remover a faixa.", "err"); }
+    carregar();
+  };
+  d.append(b);
+  if (f.play_url) {
+    const a = el("audio");
+    a.controls = true; a.preload = "none"; a.src = f.play_url;
+    d.append(a);
+  }
+  return d;
+}
+
+function subir(url, arquivo) {
+  return new Promise((ok, falha) => {
+    const x = envio = new XMLHttpRequest();
+    x.open("PUT", url);
+    x.setRequestHeader("Content-Type", arquivo.type || "audio/mpeg");
+    x.upload.onprogress = e => {
+      if (!e.lengthComputable) return;
+      const pct = Math.floor(100 * e.loaded / e.total);
+      $("barra").value = pct;
+      msg("msgSet", "Enviando: " + pct + "%. Não feche esta página.");
+    };
+    x.onload = () => x.status >= 200 && x.status < 300 ? ok() : falha(new Error("O envio falhou (erro " + x.status + "). Tente de novo."));
+    x.onerror = () => falha(new Error("A conexão caiu durante o envio. Tente de novo."));
+    x.onabort = () => falha(new Error("Envio cancelado."));
+    x.send(arquivo);
+  });
+}
+
+$("arquivo").onchange = () => {
+  const f = $("arquivo").files[0];
+  if (f && !$("titulo").value) $("titulo").value = f.name.replace(/\.[^.]+$/, "");
+};
+$("playlist").onchange = sugerirNome;
+$("formPl").onsubmit = async e => {
+  e.preventDefault();
+  const title = $("plNome").value.trim(), page = $("plPagina").value;
+  if (!title) return;
+  $("btnPl").disabled = true;
+  const sort_order = capas.filter(c => c.page === page).reduce((m, c) => Math.max(m, c.sort_order + 1), 0);
+  const { error } = await db.from("dj_site_playlists").insert({ page, title, sort_order });
+  $("btnPl").disabled = false;
+  if (error) return msg("msgPl", "Não foi possível criar a playlist. Tente de novo.", "err");
+  $("plNome").value = "";
+  msg("msgPl", "Playlist criada. Agora coloque a capa e envie o set.", "ok");
+  if (!enviando) carregar();
+};
+$("cancelar").onclick = () => envio && envio.abort();
+$("sair").onclick = async () => { await db.auth.signOut(); location.reload(); };
+window.addEventListener("beforeunload", e => { if (enviando || textosPendentes()) e.preventDefault(); });
+
+for (const a of ["textos", "fotos", "sets"]) $("aba-" + a).onclick = () => abrirAba(a);
+$("fotoArq").onchange = async () => {
+  const f = $("fotoArq").files[0];
+  if (!f) return;
+  $("fotoArq").disabled = true;
+  msg("msgFoto", "Enviando a foto...");
+  try {
+    const url = await subirImagem("openformat.bio.photo", f);
+    const { error } = await db.from("dj_site_media").upsert({ key: FOTO_BIO, url, updated_at: new Date().toISOString() });
+    if (error) throw new Error("Não foi possível trocar a foto. Tente de novo.");
+    mostrarFoto(url);
+    msg("msgFoto", "Foto trocada. Já vale no site.", "ok");
+  } catch (err) { msg("msgFoto", err.message, "err"); }
+  $("fotoArq").disabled = false;
+  $("fotoArq").value = "";
+};
+$("esqueci").onclick = async () => {
+  if (!$("email").reportValidity()) return;
+  const { error } = await db.auth.resetPasswordForEmail($("email").value.trim(), { redirectTo: location.origin + location.pathname });
+  msg("msgLogin", error ? "Não foi possível enviar o e-mail. Tente de novo em alguns minutos." : "Se este e-mail tiver acesso, chega nele um link para criar outra senha.", error ? "err" : "ok");
+};
+$("formSenha").onsubmit = async e => {
+  e.preventDefault();
+  if ($("senha1").value !== $("senha2").value) return msg("msgSenha", "As duas senhas estão diferentes.", "err");
+  const { error } = await db.auth.updateUser({ password: $("senha1").value });
+  if (error) return msg("msgSenha", "Não foi possível salvar a senha. Peça um novo link e tente de novo.", "err");
+  recuperando = false;
+  $("formSenha").reset();
+  $("novaSenha").hidden = true;
+  iniciar();
+};
+db.auth.onAuthStateChange(evento => {
+  if (evento !== "PASSWORD_RECOVERY") return;
+  recuperando = true;
+  $("login").hidden = $("app").hidden = true;
+  $("novaSenha").hidden = false;
+});
+
+$("formLogin").onsubmit = async e => {
+  e.preventDefault();
+  $("btnLogin").disabled = true;
+  msg("msgLogin", "");
+  const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("senha").value });
+  $("btnLogin").disabled = false;
+  if (error) return msg("msgLogin", "Não foi possível entrar. Confira o e-mail e a senha.", "err");
+  $("senha").value = "";
+  iniciar();
+};
+
+$("formSet").onsubmit = async e => {
+  e.preventDefault();
+  const arquivo = $("arquivo").files[0];
+  const dados = {
+    playlist_id: $("playlist").value, title: $("titulo").value.trim(),
+    artist: $("artista").value.trim(), tracklist: $("lista").value.trim(),
+  };
+  const nome = $("nome").value.trim();
+  const antigas = $("trocar").checked ? faixas.filter(f => f.playlist_id === dados.playlist_id).map(f => f.id) : [];
+  enviando = true;
+  $("btnEnviar").disabled = true;
+  $("barra").value = 0;
+  msg("msgSet", "Preparando o envio...");
+  try {
+    const { data, error } = await db.functions.invoke("dj-r2-upload-url", {
+      body: { ext: arquivo.name.split(".").pop().toLowerCase(), size: arquivo.size },
+    });
+    if (error) {
+      let texto = "";
+      try { texto = (await error.context.json()).error; } catch (_) {}
+      throw new Error(texto || "Não foi possível preparar o envio.");
+    }
+    $("barra").hidden = $("cancelar").hidden = false;
+    await subir(data.uploadUrl, arquivo);
+    $("cancelar").hidden = true;
+    const ordem = faixas.filter(f => f.playlist_id === dados.playlist_id).reduce((m, f) => Math.max(m, f.sort_order + 1), 0);
+    const r = await db.from("dj_site_tracks").insert({ ...dados, play_url: data.publicUrl, download_url: data.publicUrl, sort_order: ordem });
+    if (r.error) throw new Error("O áudio subiu, mas a faixa não foi salva na playlist. Tente de novo.");
+    let aviso = "";
+    if (antigas.length) {
+      const x = await db.from("dj_site_tracks").delete().in("id", antigas);
+      if (x.error) aviso += " O set antigo não saiu: remova-o na lista abaixo.";
+    }
+    if (nome) {
+      const x = await salvarNome(dados.playlist_id, nome);
+      if (x.error) aviso += " O nome da capa não mudou: salve-o na lista abaixo.";
+    }
+    $("arquivo").value = $("titulo").value = $("lista").value = "";
+    msg("msgSet", "Set enviado e salvo na playlist." + aviso, aviso ? "err" : "ok");
+    await carregar();
+  } catch (err) {
+    msg("msgSet", err.message, "err");
+  } finally {
+    enviando = false; envio = null;
+    $("btnEnviar").disabled = false;
+    $("barra").hidden = $("cancelar").hidden = true;
+  }
+};
+
+const abaInicial = location.hash.slice(1);
+if (["textos", "fotos", "sets"].includes(abaInicial)) abrirAba(abaInicial);
+else if (!location.hash) abrirAba("textos");
+else $("aba-textos").setAttribute("aria-selected", true);
+iniciar();
+</script>
 </body>
 </html>
