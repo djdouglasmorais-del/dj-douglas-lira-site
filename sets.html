@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Enviar sets — DJ Douglas Lira</title>
+<title>Playlists e sets — DJ Douglas Lira</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#050505;--card:#101010;--line:#2a2a2a;--txt:#f2f2f2;--dim:#a3a3a3;--blue:#0066FF;--cyan:#00E5FF;--red:#ff7a7a}
@@ -35,6 +35,13 @@ progress{width:100%;height:14px;margin-top:20px;accent-color:var(--blue)}
 .faixa{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .faixa span{overflow-wrap:anywhere}
 audio{width:100%}
+.topo{display:flex;gap:16px;align-items:center}
+a{color:var(--cyan)}
+.capa{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.capa img{width:72px;height:72px;object-fit:cover;border:1px solid var(--line)}
+.capa div{flex:1;min-width:200px}
+.capa label{margin-top:0}
+.pl .fim{margin-top:16px}
 .nome{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
 .nome div{flex:1;min-width:200px}
 .nome label{margin-top:0}
@@ -44,7 +51,7 @@ label.marca input{width:20px;height:20px;flex:none}
 </head>
 <body>
 <main>
-<header><h1>Enviar sets</h1><button id="sair" class="alt" hidden>Sair</button></header>
+<header><h1>Playlists e sets</h1><div class="topo"><a href="admin.html">Voltar ao admin</a><button id="sair" class="alt" hidden>Sair</button></div></header>
 
 <section id="login" hidden>
   <h2>Entrar</h2>
@@ -79,6 +86,16 @@ label.marca input{width:20px;height:20px;flex:none}
   <h2>O que está no site</h2>
   <p class="hint">Para trocar só o nome embaixo da capa, edite e clique em Salvar nome. O site toca e baixa apenas a primeira faixa de cada capa.</p>
   <div id="playlists"></div>
+</section>
+<section>
+  <h2>Nova playlist</h2>
+  <form id="formPl">
+    <label for="plPagina">Página</label><select id="plPagina"><option value="flashback">Flashback</option><option value="open_format">Open Format</option></select>
+    <label for="plNome">Nome embaixo da capa</label><input id="plNome" required>
+    <p class="hint">Ela aparece no site assim que for criada. Depois, coloque a capa e envie o set.</p>
+    <div class="acoes"><button id="btnPl">Criar playlist</button></div>
+  </form>
+  <div id="msgPl" role="status"></div>
 </section>
 </div>
 </main>
@@ -116,7 +133,7 @@ async function iniciar() {
 
 async function carregar() {
   const [p, t] = await Promise.all([
-    db.from("dj_site_playlists").select("id,page,title,sort_order").order("page").order("sort_order"),
+    db.from("dj_site_playlists").select("id,page,title,sort_order,cover_url").order("page").order("sort_order"),
     db.from("dj_site_tracks").select("id,playlist_id,title,artist,play_url,sort_order").order("sort_order"),
   ]);
   if (p.error || t.error) return msg("msgSet", "Não foi possível carregar as playlists. Recarregue a página.", "err");
@@ -129,10 +146,11 @@ async function carregar() {
     const nome = (PAGINAS[pl.page] || pl.page) + " · " + pl.title;
     $("playlist").add(new Option(nome, pl.id));
     const bloco = el("div", "", "pl");
-    bloco.append(el("h3", nome), editorNome(pl));
+    bloco.append(el("h3", nome), editorNome(pl), editorCapa(pl));
     const minhas = faixas.filter(f => f.playlist_id === pl.id);
     if (!minhas.length) bloco.append(el("p", "Sem música", "hint"));
     for (const f of minhas) bloco.append(linha(f));
+    bloco.append(removerPlaylist(pl));
     $("playlists").append(bloco);
   }
   $("playlist").value = escolhida;
@@ -176,10 +194,59 @@ function editorNome(pl) {
   return f;
 }
 
+function editorCapa(pl) {
+  const d = el("div", "", "capa"), img = el("img"), c = el("div");
+  const l = el("label", "Trocar capa"), i = el("input"), aviso = el("p", "Quadrada, 800×800, JPG, PNG ou WebP, até 5 MB.", "hint");
+  img.alt = ""; img.hidden = !pl.cover_url;
+  if (pl.cover_url) img.src = pl.cover_url;
+  i.type = "file"; i.accept = "image/jpeg,image/png,image/webp"; i.id = "capa-" + pl.id; l.htmlFor = i.id;
+  aviso.setAttribute("role", "status");
+  i.onchange = async () => {
+    const f = i.files[0];
+    if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 5 * 1024 * 1024) {
+      aviso.textContent = "Use uma imagem JPG, PNG ou WebP de até 5 MB.";
+      i.value = "";
+      return;
+    }
+    i.disabled = true;
+    aviso.textContent = "Enviando a capa...";
+    const caminho = "playlist-" + pl.id + "-" + Date.now() + "." + { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[f.type];
+    let { error } = await db.storage.from("dj-site-media").upload(caminho, f);
+    if (!error) {
+      const url = db.storage.from("dj-site-media").getPublicUrl(caminho).data.publicUrl;
+      ({ error } = await db.from("dj_site_playlists").update({ cover_url: url, updated_at: new Date().toISOString() }).eq("id", pl.id));
+      if (!error) { pl.cover_url = img.src = url; img.hidden = false; }
+    }
+    i.disabled = false;
+    i.value = "";
+    aviso.textContent = error ? "Não foi possível trocar a capa. Tente de novo." : "Capa trocada.";
+  };
+  c.append(l, i, aviso);
+  d.append(img, c);
+  return d;
+}
+
+function removerPlaylist(pl) {
+  const d = el("div", "", "fim"), b = el("button", "Remover playlist", "del");
+  let certeza = false;
+  b.onclick = async () => {
+    if (enviando) return msg("msgSet", "Espere o envio terminar para remover uma playlist.", "err");
+    if (!certeza) { certeza = true; b.textContent = "Confirmar: tirar a capa e o set do site"; return; }
+    b.disabled = true;
+    let { error } = await db.from("dj_site_tracks").delete().eq("playlist_id", pl.id);
+    if (!error) ({ error } = await db.from("dj_site_playlists").delete().eq("id", pl.id));
+    if (error) { b.disabled = false; b.textContent = "Não deu certo. Tentar de novo"; return; }
+    carregar();
+  };
+  d.append(b);
+  return d;
+}
+
 function linha(f) {
   const d = el("div", "", "faixa");
   d.append(el("span", [f.artist, f.title].filter(Boolean).join(" – ")));
-  const b = el("button", "Remover", "del");
+  const b = el("button", "Remover set", "del");
   let certeza = false;
   b.onclick = async () => {
     if (!certeza) { certeza = true; b.textContent = "Confirmar remoção"; return; }
@@ -220,6 +287,19 @@ $("arquivo").onchange = () => {
   if (f && !$("titulo").value) $("titulo").value = f.name.replace(/\.[^.]+$/, "");
 };
 $("playlist").onchange = sugerirNome;
+$("formPl").onsubmit = async e => {
+  e.preventDefault();
+  const title = $("plNome").value.trim(), page = $("plPagina").value;
+  if (!title) return;
+  $("btnPl").disabled = true;
+  const sort_order = capas.filter(c => c.page === page).reduce((m, c) => Math.max(m, c.sort_order + 1), 0);
+  const { error } = await db.from("dj_site_playlists").insert({ page, title, sort_order });
+  $("btnPl").disabled = false;
+  if (error) return msg("msgPl", "Não foi possível criar a playlist. Tente de novo.", "err");
+  $("plNome").value = "";
+  msg("msgPl", "Playlist criada. Agora coloque a capa e envie o set.", "ok");
+  if (!enviando) carregar();
+};
 $("cancelar").onclick = () => envio && envio.abort();
 $("sair").onclick = async () => { await db.auth.signOut(); location.reload(); };
 window.addEventListener("beforeunload", e => { if (enviando) e.preventDefault(); });
